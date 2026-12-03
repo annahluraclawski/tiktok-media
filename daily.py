@@ -33,13 +33,17 @@ def git(repo, *args, check=True):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=dt.datetime.now(ZoneInfo(TZ)).date().isoformat())
+    ap.add_argument("--attempts", default="0,0,0",
+                    help="per-slot background attempt numbers, e.g. 0,1,0 to re-pick slot 1's video")
     a = ap.parse_args()
+    attempts = [int(x) for x in a.attempts.split(",")]
 
     out = HERE / "output"
     posts = []
     for slot, t in enumerate(TIMES):
         subprocess.run([sys.executable, str(HERE / "make_post.py"), "--slot", str(slot),
-                        "--date", a.date, "--out", str(out)], check=True, stdout=subprocess.DEVNULL)
+                        "--date", a.date, "--out", str(out),
+                        "--attempt", str(attempts[slot])], check=True, stdout=subprocess.DEVNULL)
         meta = json.loads((out / f"post_{a.date}_{slot}.json").read_text())
         meta["publish_at"] = f"{a.date}T{t}"
         posts.append(meta)
@@ -74,7 +78,7 @@ def main():
         name = Path(p["video"]).name
         p["video_url"] = f"https://raw.githubusercontent.com/{OWNER_REPO}/{BRANCH}/{name}"
     print(json.dumps({"timezone": TZ, "posts": [
-        {k: p[k] for k in ("publish_at", "video_url", "caption", "overlay")} for p in posts
+        {k: p[k] for k in ("publish_at", "video_url", "caption", "overlay", "frames")} for p in posts
     ]}, indent=2))
 
 

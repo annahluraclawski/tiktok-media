@@ -33,7 +33,13 @@ def pick(seq, n):
     return seq[n % len(seq)]
 
 
-def pixabay_video(query, rng, workdir):
+def has_people(hit, people_words):
+    tags = {t.strip().lower() for t in hit.get("tags", "").split(",")}
+    words = {w for t in tags for w in t.split()}
+    return any(p in tags or p in words for p in people_words)
+
+
+def pixabay_video(query, rng, workdir, people_words):
     key = os.environ.get("PIXABAY_API_KEY")
     if not key:
         sys.exit("PIXABAY_API_KEY is not set. Add your free Pixabay API key to the environment.")
@@ -45,7 +51,7 @@ def pixabay_video(query, rng, workdir):
                                  headers={"User-Agent": "Mozilla/5.0"})  # Cloudflare blocks Python's default UA
     with urllib.request.urlopen(api, timeout=30) as r:
         hits = json.load(r).get("hits", [])
-    hits = [h for h in hits if h.get("duration", 0) >= DURATION]
+    hits = [h for h in hits if h.get("duration", 0) >= DURATION and not has_people(h, people_words)]
     if not hits:
         raise RuntimeError(f"no Pixabay videos for {query!r}")
     hit = rng.choice(hits)
@@ -107,6 +113,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", type=int, default=0, help="0, 1 or 2: which post of the day")
     ap.add_argument("--date", default=dt.date.today().isoformat())
+    ap.add_argument("--attempt", type=int, default=0,
+                    help="pick a different background (use if the first one shows people)")
     ap.add_argument("--bg", help="use this local video instead of downloading from Pixabay")
     ap.add_argument("--out", default=str(HERE / "output"))
     a = ap.parse_args()
@@ -114,10 +122,10 @@ def main():
     cfg = json.loads((HERE / "texts.json").read_text())
     day = dt.date.fromisoformat(a.date).toordinal()
     n = day * 3 + a.slot
-    rng = random.Random(n)
+    rng = random.Random(n * 100 + a.attempt)
     overlay_text = pick(cfg["overlays"], n * 7)  # stride 7 so neighbouring posts differ
     caption = f'{pick(cfg["captions"], n * 3)} {pick(cfg["hashtag_sets"], n)}'
-    query = pick(cfg["queries"], n * 3)
+    query = pick(cfg["queries"], n * 3 + a.attempt)
 
     out_dir = Path(a.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -126,7 +134,7 @@ def main():
         if a.bg:
             bg, source = Path(a.bg), {"local": a.bg}
         else:
-            bg, hit = pixabay_video(query, rng, tmp)
+            bg, hit = pixabay_video(query, rng, tmp, cfg["people_words"])
             source = {"pixabay_id": hit["id"], "page": hit.get("pageURL"), "query": query}
         png = Path(tmp) / "text.png"
         text_overlay(overlay_text, png)
@@ -134,6 +142,11 @@ def main():
 
     meta = {"video": str(out_dir / f"{stem}.mp4"), "caption": caption,
             "overlay": overlay_text, "source": source, "date": a.date, "slot": a.slot}
+    # 12-frame contact sheet so a person (or Claude) can check for people before posting
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(out_dir / f"{stem}.mp4"), "-vf",
+                    "fps=12/9,scale=270:-1,tile=6x2", "-frames:v", "1",
+                    str(out_dir / f"{stem}_frames.jpg")], check=True)
+    meta["frames"] = str(out_dir / f"{stem}_frames.jpg")
     (out_dir / f"{stem}.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta, indent=2))
 
