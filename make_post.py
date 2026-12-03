@@ -116,7 +116,7 @@ def main():
     n = day * 3 + a.slot
     rng = random.Random(n)
     overlay_text = pick(cfg["overlays"], n * 7)  # stride 7 so neighbouring posts differ
-    caption = f'{pick(cfg["captions"], n)} {cfg["hashtags"]}'
+    caption = f'{pick(cfg["captions"], n * 3)} {pick(cfg["hashtag_sets"], n)}'
     query = pick(cfg["queries"], n * 3)
 
     out_dir = Path(a.out)
