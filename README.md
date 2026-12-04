@@ -8,4 +8,4 @@ Daily follow-for-follow TikTok posts: a Pixabay nature/city background with text
   post's public video URL and caption for scheduling in Metricool.
 - `texts.json` holds the on-screen texts, captions, hashtags and Pixabay search words. Edit it freely.
 
-Posts are scheduled in Metricool with auto-publish on, so they go live on TikTok automatically.
+Videos are saved to Metricool as drafts each morning; download them there and post them yourself.

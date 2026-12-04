@@ -7,6 +7,6 @@ Make and schedule today's 3 TikTok posts. Do only these steps, then stop.
 3. For each remaining post, call Metricool createScheduledPost with:
    - blogId: "8530910"
    - date: publish_at + "-07:00"
-   - info: {"autoPublish": true, "draft": false, "descendants": [], "firstCommentText": "", "hasNotReadNotes": false, "media": [video_url], "mediaAltText": [], "providers": [{"network": "tiktok"}], "publicationDate": {"dateTime": publish_at, "timezone": "America/Phoenix"}, "shortener": false, "smartLinkData": {"ids": []}, "text": caption, "tiktokData": {"title": caption without the hashtags, "disableComment": false, "disableDuet": false, "disableStitch": false, "privacyOption": "PUBLIC_TO_EVERYONE", "commercialContentThirdParty": false, "commercialContentOwnBrand": false, "autoAddMusic": false, "isAigc": false}}
-   autoPublish is true: posts publish automatically, the owner does not approve each one.
+   - info: {"autoPublish": false, "draft": true, "descendants": [], "firstCommentText": "", "hasNotReadNotes": false, "media": [video_url], "mediaAltText": [], "providers": [{"network": "tiktok"}], "publicationDate": {"dateTime": publish_at, "timezone": "America/Phoenix"}, "shortener": false, "smartLinkData": {"ids": []}, "text": caption, "tiktokData": {"title": caption without the hashtags, "disableComment": false, "disableDuet": false, "disableStitch": false, "privacyOption": "PUBLIC_TO_EVERYONE", "commercialContentThirdParty": false, "commercialContentOwnBrand": false, "autoAddMusic": false, "isAigc": false}}
+   draft is true: videos are saved as Metricool drafts; the owner downloads and posts them herself.
 4. Don't commit anything to main. Reply with one short line per post (time + on-screen text), or exactly what failed.
